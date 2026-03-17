@@ -1,0 +1,11 @@
+[
+  {
+    "Id": "ghost_01",
+    "Name": "Hayalet",
+    "MapX": 5.5,
+    "MapY": 2.5,
+    "TriggerDist": 1.6,
+    "TreeFile": "data/ghost_01.json",
+    "SilhouetteSeed": 42
+  }
+]
