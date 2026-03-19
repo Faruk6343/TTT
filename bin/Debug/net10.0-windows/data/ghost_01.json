@@ -1,0 +1,58 @@
+{
+  "NpcId": "ghost_01",
+  "NpcName": "Hayalet",
+  "StartId": "start",
+  "Nodes": [
+    {
+      "Id": "start",
+      "NpcText": "Sen de mi bu labirente s\u0131k\u0131\u015Ft\u0131n? Ben burada \u00E7ok uzun zamand\u0131r var\u0131m. Sisteme g\u00F6m\u00FCld\u00FCm ve \u00E7\u0131kam\u0131yorum.",
+      "Choices": [
+        {
+          "Text": "Buradan \u00E7\u0131kman\u0131n bir yolu yok mu?",
+          "NextId": "escape"
+        },
+        {
+          "Text": "Kimsin sen?",
+          "NextId": "identity"
+        },
+        {
+          "Text": "G\u00F6r\u00FC\u015F\u00FCr\u00FCz."
+        }
+      ]
+    },
+    {
+      "Id": "identity",
+      "NpcText": "Bir zamanlar bu sistemin debug s\u00FCrecini y\u00F6neten bir protokold\u00FCm. Bir hata beni buraya hapsetti. Art\u0131k ne var\u0131m ne yokum.",
+      "Choices": [
+        {
+          "Text": "Seni kurtarabilir miyim?",
+          "NextId": "rescue"
+        },
+        {
+          "Text": "Anlad\u0131m. G\u00F6r\u00FC\u015F\u00FCr\u00FCz."
+        }
+      ]
+    },
+    {
+      "Id": "escape",
+      "NpcText": "Evet. Sistemin \u00E7ekirde\u011Finde bir kap\u0131 var. Ama oraya giden yolu kimse bilmiyor. Belki sen bulabilirsin.",
+      "Choices": [
+        {
+          "Text": "Deneyece\u011Fim."
+        },
+        {
+          "Text": "\u00C7ok riskli..."
+        }
+      ]
+    },
+    {
+      "Id": "rescue",
+      "NpcText": "Beni kurtarmak... m\u00FCmk\u00FCn olmayabilir. Ama \u00E7ekirde\u011Fi bul. Belki ikimiz de \u00F6zg\u00FCr oluruz.",
+      "Choices": [
+        {
+          "Text": "S\u00F6z veriyorum."
+        }
+      ]
+    }
+  ]
+}

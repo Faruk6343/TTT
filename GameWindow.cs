@@ -27,7 +27,7 @@ internal sealed class GameWindow : Form
     // =================================================================
     public GameWindow()
     {
-        Text            = "[ TENKİT, TAHRİK, TERTİP ]";
+        Text            = "[ GLITCH_RUNNER :: ASCII RAYCASTER v0.3 ]";
         ClientSize      = new Size(Constants.WIN_W, Constants.WIN_H);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox     = false;
@@ -103,8 +103,13 @@ internal sealed class GameWindow : Form
     private void OpenDialogue(Npc npc)
     {
         _inDialogue = true;
-        var tree = DialogueTree.Load(npc.TreeFile);
-        var dlg  = new DialogueWindow(tree, npc.Name, npc.SilhouetteSeed);
+        DialogueTree? tree = npc.IsConscious ? null : DialogueTree.Load(npc.TreeFile);
+        var dlg = new DialogueWindow(
+            tree:           tree,
+            npcName:        npc.Name,
+            silhouetteSeed: npc.SilhouetteSeed,
+            isConscious:    npc.IsConscious,
+            mindFile:       npc.IsConscious ? npc.MindFile : null);
         dlg.FormClosed += (_, _) => _inDialogue = false;
         dlg.Show();
     }

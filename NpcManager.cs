@@ -3,10 +3,6 @@ using System.Text.Json.Serialization;
 
 namespace AsciiRaycaster;
 
-/// <summary>
-/// NPC listesini data/npcs.json'dan yükler ve yönetir.
-/// DevTool aracılığıyla NPC ekleyip yeniden adlandırabilir.
-/// </summary>
 internal sealed class NpcManager
 {
     private const string LIST_FILE = "data/npcs.json";
@@ -36,7 +32,6 @@ internal sealed class NpcManager
         }
         else
         {
-            // İlk çalışmada varsayılan NPC
             _npcs.Add(new Npc
             {
                 Id             = "ghost_01",
@@ -45,16 +40,17 @@ internal sealed class NpcManager
                 MapY           = 2.5,
                 TriggerDist    = 1.6,
                 TreeFile       = "data/ghost_01.json",
-                SilhouetteSeed = 42
+                SilhouetteSeed = 42,
+                IsConscious    = true,
             });
             Save();
         }
 
         foreach (var npc in _npcs)
-            EnsureTree(npc);
+            if (!npc.IsConscious)
+                EnsureTree(npc);
     }
 
-    // -----------------------------------------------------------------
     public Npc? CheckProximity(Player p)
     {
         foreach (var npc in _npcs)
@@ -63,10 +59,9 @@ internal sealed class NpcManager
         return null;
     }
 
-    // -----------------------------------------------------------------
-    public Npc AddNpc(string name, int seed)
+    public Npc AddNpc(string name, int seed, bool conscious = true)
     {
-        string id   = $"npc_{_npcs.Count + 1:D2}";
+        string id    = $"npc_{_npcs.Count + 1:D2}";
         var (mx, my) = FindFreePosition(seed);
 
         var npc = new Npc
@@ -77,10 +72,11 @@ internal sealed class NpcManager
             MapY           = my,
             TriggerDist    = 1.6,
             TreeFile       = $"data/{id}.json",
-            SilhouetteSeed = seed
+            SilhouetteSeed = seed,
+            IsConscious    = conscious,
         };
         _npcs.Add(npc);
-        EnsureTree(npc);
+        if (!conscious) EnsureTree(npc);
         Save();
         return npc;
     }
@@ -88,7 +84,7 @@ internal sealed class NpcManager
     public void RenameNpc(Npc npc, string newName)
     {
         npc.Name = newName;
-        if (File.Exists(npc.TreeFile))
+        if (!npc.IsConscious && File.Exists(npc.TreeFile))
         {
             var tree = DialogueTree.Load(npc.TreeFile);
             tree.NpcName = newName;
@@ -100,19 +96,17 @@ internal sealed class NpcManager
     public void DeleteNpc(Npc npc)
     {
         _npcs.Remove(npc);
-        if (File.Exists(npc.TreeFile))
-            File.Delete(npc.TreeFile);
+        if (File.Exists(npc.TreeFile))  File.Delete(npc.TreeFile);
+        if (File.Exists(npc.MindFile))  File.Delete(npc.MindFile);
         Save();
     }
 
     public void Save()
     {
         var dtos = _npcs.Select(NpcToDto).ToList();
-        File.WriteAllText(LIST_FILE,
-            JsonSerializer.Serialize(dtos, _opts));
+        File.WriteAllText(LIST_FILE, JsonSerializer.Serialize(dtos, _opts));
     }
 
-    // -----------------------------------------------------------------
     private (double x, double y) FindFreePosition(int seed)
     {
         var rng = new Random(seed ^ unchecked((int)0xDEAD_BEEF));
@@ -121,21 +115,17 @@ internal sealed class NpcManager
             double x = rng.NextDouble() * (Map.W - 3) + 1.5;
             double y = rng.NextDouble() * (Map.H - 3) + 1.5;
             if (_map.IsWall((int)x, (int)y)) continue;
-
-            // Mevcut NPC'lere ve oyuncu başlangıcına yeterince uzak mı?
             bool tooClose = false;
             foreach (var existing in _npcs)
             {
                 double dx = existing.MapX - x, dy = existing.MapY - y;
                 if (dx * dx + dy * dy < 9) { tooClose = true; break; }
             }
-            // Oyuncu başlangıcı (2.5, 2.5) yakınına koyma
             double pdx = 2.5 - x, pdy = 2.5 - y;
             if (pdx * pdx + pdy * pdy < 4) tooClose = true;
-
             if (!tooClose) return (x, y);
         }
-        return (12.5, 12.5); // yedek
+        return (12.5, 12.5);
     }
 
     private static void EnsureTree(Npc npc)
@@ -144,9 +134,6 @@ internal sealed class NpcManager
             DialogueTree.CreateDefault(npc.Id, npc.Name).Save(npc.TreeFile);
     }
 
-    // -----------------------------------------------------------------
-    //  DTO (JSON serileştirme için düz kayıt)
-    // -----------------------------------------------------------------
     private sealed class NpcDto
     {
         public string Id             { get; set; } = "";
@@ -156,20 +143,20 @@ internal sealed class NpcManager
         public double TriggerDist    { get; set; } = 1.5;
         public string TreeFile       { get; set; } = "";
         public int    SilhouetteSeed { get; set; }
+        public bool   IsConscious    { get; set; } = true;
     }
 
-    private static Npc NpcToDto_AsNpc(NpcDto dto) => new()
+    private static Npc DtoToNpc(NpcDto d) => new()
     {
-        Id             = dto.Id,
-        Name           = dto.Name,
-        MapX           = dto.MapX,
-        MapY           = dto.MapY,
-        TriggerDist    = dto.TriggerDist,
-        TreeFile       = dto.TreeFile,
-        SilhouetteSeed = dto.SilhouetteSeed
+        Id             = d.Id,
+        Name           = d.Name,
+        MapX           = d.MapX,
+        MapY           = d.MapY,
+        TriggerDist    = d.TriggerDist,
+        TreeFile       = d.TreeFile,
+        SilhouetteSeed = d.SilhouetteSeed,
+        IsConscious    = d.IsConscious,
     };
-
-    private static Npc DtoToNpc(NpcDto dto) => NpcToDto_AsNpc(dto);
 
     private static NpcDto NpcToDto(Npc n) => new()
     {
@@ -179,6 +166,7 @@ internal sealed class NpcManager
         MapY           = n.MapY,
         TriggerDist    = n.TriggerDist,
         TreeFile       = n.TreeFile,
-        SilhouetteSeed = n.SilhouetteSeed
+        SilhouetteSeed = n.SilhouetteSeed,
+        IsConscious    = n.IsConscious,
     };
 }

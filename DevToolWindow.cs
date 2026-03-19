@@ -1,12 +1,15 @@
 namespace AsciiRaycaster;
 
 /// <summary>
-/// F1 ile açılan developer aracı.
+/// F1 + parola ile açılan geliştirici aracı.
 ///
-/// Layout (980 x 700):
-///   Sol   (x=8,   w=160): Karakter listesi + yeniden adlandır + yeni ekle
-///   Orta  (x=185, w=235): Dialog ağacı (TreeView)
-///   Sağ   (x=440, w=525): NPC metin + seçenek editörü + kaydet
+/// Sol panel   → Karakter listesi + yönetim
+/// Orta panel  → Dialog ağacı (scripted modda aktif, bilinç modunda gizli)
+/// Sağ panel   → NPC metin + seçenek editörü (scripted modda aktif)
+///
+/// "Bilinç Modu" CheckBox'ı seçilince:
+///   - Orta ve sağ panel gizlenir / devre dışı bırakılır
+///   - NPC data/npcs.json'da IsConscious=true olarak kaydedilir
 /// </summary>
 internal sealed class DevToolWindow : Form
 {
@@ -19,10 +22,14 @@ internal sealed class DevToolWindow : Form
     private TextBox   _choiceText = null!;
     private ComboBox  _nextCombo  = null!;
     private Label     _statusLbl  = null!;
+    private CheckBox  _consciousCheck = null!;
 
-    // Sol panel ekstraları
+    // Sol panel
     private TextBox _renameBox  = null!;
     private TextBox _newNpcName = null!;
+
+    // Orta + sağ panel konteyner (bilinç modunda disable)
+    private Panel _editorPanel = null!;
 
     private DialogueTree? _currentTree;
     private DialogueNode? _selectedNode;
@@ -58,7 +65,7 @@ internal sealed class DevToolWindow : Form
     private void BuildUI()
     {
         Text        = "[ DEV TOOL :: Dialogue Editor ]";
-        Size        = new Size(980, 700);
+        Size        = new Size(980, 720);
         MinimumSize = Size;
         BackColor   = Color.FromArgb(14, 14, 22);
         ForeColor   = Color.FromArgb(0, 215, 175);
@@ -69,7 +76,7 @@ internal sealed class DevToolWindow : Form
 
         _npcList = new ListBox
         {
-            Left = 8, Top = 28, Width = 160, Height = 390,
+            Left        = 8, Top = 28, Width = 160, Height = 340,
             BackColor   = Color.FromArgb(8, 8, 18),
             ForeColor   = Color.FromArgb(0, 200, 160),
             BorderStyle = BorderStyle.FixedSingle,
@@ -77,122 +84,140 @@ internal sealed class DevToolWindow : Form
         _npcList.SelectedIndexChanged += OnNpcSelected;
         Controls.Add(_npcList);
 
-        // Yeniden adlandır
-        AddLabel("Yeniden adlandır:", 8, 428, 160);
+        // Bilinç modu toggle
+        _consciousCheck = new CheckBox
+        {
+            Text      = "Bilinç Modu",
+            Left      = 8, Top = 375, Width = 160, Height = 22,
+            ForeColor = Color.FromArgb(220, 80, 80),
+            BackColor = Color.Transparent,
+            Enabled   = false,
+        };
+        _consciousCheck.CheckedChanged += OnConsciousToggle;
+        Controls.Add(_consciousCheck);
+
+        AddLabel("Yeniden adlandır:", 8, 404, 160);
         _renameBox = new TextBox
         {
-            Left = 8, Top = 446, Width = 118, Height = 22,
-            BackColor = Color.FromArgb(8, 8, 18),
-            ForeColor = Color.White,
+            Left        = 8, Top = 422, Width = 118, Height = 22,
+            BackColor   = Color.FromArgb(8, 8, 18),
+            ForeColor   = Color.White,
             BorderStyle = BorderStyle.FixedSingle,
         };
         Controls.Add(_renameBox);
-        AddButton("✓", 132, 446, 36, OnRenameNpc,
+        AddButton("✓", 132, 422, 36, OnRenameNpc,
             Color.FromArgb(0, 60, 45), Color.Cyan);
 
-        // Yeni karakter
-        AddLabel("Yeni karakter:", 8, 478, 160);
+        AddLabel("Yeni karakter:", 8, 452, 160);
         _newNpcName = new TextBox
         {
-            Left = 8, Top = 496, Width = 118, Height = 22,
-            BackColor = Color.FromArgb(8, 8, 18),
-            ForeColor = Color.White,
+            Left        = 8, Top = 470, Width = 118, Height = 22,
+            BackColor   = Color.FromArgb(8, 8, 18),
+            ForeColor   = Color.White,
             BorderStyle = BorderStyle.FixedSingle,
         };
         Controls.Add(_newNpcName);
-        AddButton("+", 132, 496, 36, OnAddCharacter,
+        AddButton("+", 132, 470, 36, OnAddCharacter,
             Color.FromArgb(0, 60, 45), Color.Cyan);
 
-        // Karakter sil
-        AddButton("Sil", 8, 530, 160, OnDeleteCharacter,
+        AddButton("Sil", 8, 504, 160, OnDeleteCharacter,
             Color.FromArgb(55, 0, 0), Color.FromArgb(200, 80, 80));
 
-        // ====== Orta: Dialog ağacı ======
-        AddLabel("DİYALOG AĞACI", 185, 8, 235);
+        // ====== Orta + Sağ editör paneli ======
+        _editorPanel = new Panel
+        {
+            Left      = 185, Top = 0,
+            Width     = 780, Height = 680,
+            BackColor = Color.Transparent,
+        };
+        Controls.Add(_editorPanel);
+
+        // --- Orta: Dialog ağacı ---
+        AddLabelTo(_editorPanel, "DİYALOG AĞACI", 0, 8, 235);
 
         _treeView = new TreeView
         {
-            Left = 185, Top = 28, Width = 235, Height = 570,
+            Left        = 0, Top = 28, Width = 235, Height = 570,
             BackColor   = Color.FromArgb(8, 8, 18),
             ForeColor   = Color.FromArgb(0, 200, 160),
             BorderStyle = BorderStyle.FixedSingle,
             LineColor   = Color.FromArgb(0, 80, 70),
         };
         _treeView.AfterSelect += OnTreeNodeSelected;
-        Controls.Add(_treeView);
+        _editorPanel.Controls.Add(_treeView);
 
-        AddButton("+ Node",  185, 606, 112, OnAddNode);
-        AddButton("Node sil", 303, 606, 112, OnDeleteNode,
+        AddButtonTo(_editorPanel, "+ Node",  0,   606, 112, OnAddNode);
+        AddButtonTo(_editorPanel, "Node sil", 118, 606, 112, OnDeleteNode,
             Color.FromArgb(55, 0, 0), Color.FromArgb(200, 80, 80));
 
-        // ====== Sağ: Editör ======
-        AddLabel("NPC METNİ", 440, 8, 520);
+        // --- Sağ: Editör ---
+        AddLabelTo(_editorPanel, "NPC METNİ", 255, 8, 520);
 
         _nodeText = new TextBox
         {
-            Left = 440, Top = 28, Width = 515, Height = 80,
-            Multiline = true, ScrollBars = ScrollBars.Vertical,
-            BackColor = Color.FromArgb(8, 8, 18),
-            ForeColor = Color.White,
+            Left        = 255, Top = 28, Width = 515, Height = 80,
+            Multiline   = true, ScrollBars = ScrollBars.Vertical,
+            BackColor   = Color.FromArgb(8, 8, 18),
+            ForeColor   = Color.White,
             BorderStyle = BorderStyle.FixedSingle,
-            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+            Anchor      = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
         };
         _nodeText.TextChanged += OnNodeTextChanged;
-        Controls.Add(_nodeText);
+        _editorPanel.Controls.Add(_nodeText);
 
-        AddLabel("SEÇENEKLER", 440, 120, 515);
+        AddLabelTo(_editorPanel, "SEÇENEKLER", 255, 120, 515);
 
         _choiceList = new ListBox
         {
-            Left = 440, Top = 140, Width = 515, Height = 130,
+            Left        = 255, Top = 140, Width = 515, Height = 130,
             BackColor   = Color.FromArgb(8, 8, 18),
             ForeColor   = Color.FromArgb(0, 200, 160),
             BorderStyle = BorderStyle.FixedSingle,
         };
         _choiceList.SelectedIndexChanged += OnChoiceSelected;
-        Controls.Add(_choiceList);
+        _editorPanel.Controls.Add(_choiceList);
 
-        AddLabel("Seçenek metni", 440, 282, 515);
+        AddLabelTo(_editorPanel, "Seçenek metni", 255, 282, 515);
         _choiceText = new TextBox
         {
-            Left = 440, Top = 300, Width = 370, Height = 22,
-            BackColor = Color.FromArgb(8, 8, 18),
-            ForeColor = Color.White,
+            Left        = 255, Top = 300, Width = 370, Height = 22,
+            BackColor   = Color.FromArgb(8, 8, 18),
+            ForeColor   = Color.White,
             BorderStyle = BorderStyle.FixedSingle,
         };
         _choiceText.TextChanged += OnChoiceTextChanged;
-        Controls.Add(_choiceText);
+        _editorPanel.Controls.Add(_choiceText);
 
-        AddLabel("Sonraki node", 440, 334, 515);
+        AddLabelTo(_editorPanel, "Sonraki node", 255, 334, 515);
         _nextCombo = new ComboBox
         {
-            Left = 440, Top = 352, Width = 250,
+            Left          = 255, Top = 352, Width = 250,
             BackColor     = Color.FromArgb(8, 8, 18),
             ForeColor     = Color.White,
             DropDownStyle = ComboBoxStyle.DropDownList,
             FlatStyle     = FlatStyle.Flat,
         };
         _nextCombo.SelectedIndexChanged += OnNextNodeChanged;
-        Controls.Add(_nextCombo);
+        _editorPanel.Controls.Add(_nextCombo);
 
-        AddButton("+ Seçenek", 440, 390, 128, OnAddChoice);
-        AddButton("- Sil",     574, 390, 128, OnDeleteChoice,
+        AddButtonTo(_editorPanel, "+ Seçenek", 255, 390, 128, OnAddChoice);
+        AddButtonTo(_editorPanel, "- Sil",     389, 390, 128, OnDeleteChoice,
             Color.FromArgb(55, 0, 0), Color.FromArgb(200, 80, 80));
 
-        AddButton("KAYDET (JSON)", 440, 450, 210, OnSave,
+        AddButtonTo(_editorPanel, "KAYDET (JSON)", 255, 450, 210, OnSave,
             Color.FromArgb(0, 65, 50), Color.Cyan, 10f, bold: true);
 
         _statusLbl = new Label
         {
-            Left = 440, Top = 492, Width = 515, Height = 20,
-            ForeColor   = Color.Yellow,
-            BackColor   = Color.Transparent,
+            Left      = 255, Top = 492, Width = 515, Height = 20,
+            ForeColor = Color.Yellow,
+            BackColor = Color.Transparent,
         };
-        Controls.Add(_statusLbl);
+        _editorPanel.Controls.Add(_statusLbl);
     }
 
     // =================================================================
-    //  NPC İşlemleri
+    //  NPC listesi
     // =================================================================
     private void PopulateNpcList()
     {
@@ -207,68 +232,94 @@ internal sealed class DevToolWindow : Form
         if (idx < 0) return;
 
         var npc = _npcs.All[idx];
-        _renameBox.Text    = npc.Name;
-        _currentTree       = DialogueTree.Load(npc.TreeFile);
-        _selectedNode      = null;
-        _selChoiceIdx      = -1;
-        RefreshTree();
-        RefreshNodeCombo();
-    }
+        _renameBox.Text = npc.Name;
 
-    private void OnDeleteCharacter(object? sender, EventArgs e)
-    {
-        int idx = _npcList.SelectedIndex;
-        if (idx < 0) return;
-        var npc = _npcs.All[idx];
+        // Bilinç checkbox — event tetiklememek için syncing
+        _syncing = true;
+        _consciousCheck.Enabled = true;
+        _consciousCheck.Checked = npc.IsConscious;
+        _syncing = false;
 
-        var confirm = MessageBox.Show(
-            $"\"{npc.Name}\" karakterini silmek istediğinizden emin misiniz?\nBu işlem geri alınamaz.",
-            "Karakter Sil",
-            MessageBoxButtons.YesNo,
-            MessageBoxIcon.Warning,
-            MessageBoxDefaultButton.Button2);
+        SetEditorEnabled(!npc.IsConscious);
 
-        if (confirm != DialogResult.Yes) return;
-
-        _npcs.DeleteNpc(npc);
-        _currentTree  = null;
-        _selectedNode = null;
-        _treeView.Nodes.Clear();
-        PopulateNpcList();
-        _statusLbl.Text = $"✓ {npc.Name} silindi.";
-    }
-
-    private void OnRenameNpc(object? sender, EventArgs e)
-    {
-        int idx = _npcList.SelectedIndex;
-        if (idx < 0 || string.IsNullOrWhiteSpace(_renameBox.Text)) return;
-
-        var npc = _npcs.All[idx];
-        _npcs.RenameNpc(npc, _renameBox.Text.Trim());
-        PopulateNpcList();
-        _npcList.SelectedIndex = idx;
-        _statusLbl.Text = $"✓ Yeniden adlandırıldı: {npc.Name}";
-    }
-
-    private void OnAddCharacter(object? sender, EventArgs e)
-    {
-        string name = _newNpcName.Text.Trim();
-        if (string.IsNullOrWhiteSpace(name))
+        if (!npc.IsConscious)
         {
-            _statusLbl.Text = "Lütfen bir isim girin.";
-            return;
+            _currentTree  = DialogueTree.Load(npc.TreeFile);
+            _selectedNode = null;
+            _selChoiceIdx = -1;
+            RefreshTree();
+            RefreshNodeCombo();
         }
-
-        int seed = new Random().Next();
-        var npc  = _npcs.AddNpc(name, seed);
-        _newNpcName.Text = "";
-        PopulateNpcList();
-        _npcList.SelectedIndex = _npcList.Items.Count - 1;
-        _statusLbl.Text = $"+ {npc.Name} eklendi → ({npc.MapX:F1}, {npc.MapY:F1})";
+        else
+        {
+            _treeView.Nodes.Clear();
+            _nodeText.Text = "";
+        }
     }
 
     // =================================================================
-    //  TreeView ve Dialog İşlemleri
+    //  Bilinç modu toggle
+    // =================================================================
+    private void OnConsciousToggle(object? sender, EventArgs e)
+    {
+        if (_syncing) return;
+        int idx = _npcList.SelectedIndex;
+        if (idx < 0) return;
+
+        var npc = _npcs.All[idx];
+        npc.IsConscious = _consciousCheck.Checked;
+        _npcs.Save();
+
+        SetEditorEnabled(!npc.IsConscious);
+
+        if (!npc.IsConscious)
+        {
+            // Scripted moda geçince ağacı yükle/oluştur
+            if (!File.Exists(npc.TreeFile))
+                DialogueTree.CreateDefault(npc.Id, npc.Name).Save(npc.TreeFile);
+            _currentTree = DialogueTree.Load(npc.TreeFile);
+            RefreshTree();
+            RefreshNodeCombo();
+            SetStatus(npc.IsConscious ? "Bilinç modu aktif." : "Scripted moda geçildi.");
+        }
+        else
+        {
+            _treeView.Nodes.Clear();
+            _nodeText.Text = "";
+            SetStatus("Bilinç modu aktif — dialog editörü devre dışı.");
+        }
+    }
+
+    private void SetEditorEnabled(bool enabled)
+    {
+        _treeView.Enabled   = enabled;
+        _nodeText.Enabled   = enabled;
+        _choiceList.Enabled = enabled;
+        _choiceText.Enabled = enabled;
+        _nextCombo.Enabled  = enabled;
+
+        // Panel içindeki butonları bul ve aynısını uygula
+        foreach (Control c in _editorPanel.Controls)
+            if (c is Button btn && btn.Text != "KAYDET (JSON)")
+                btn.Enabled = enabled;
+
+        // Kaydet butonu her zaman enabled (scripted moddaysa çalışır)
+        foreach (Control c in _editorPanel.Controls)
+            if (c is Button b && b.Text == "KAYDET (JSON)")
+                b.Enabled = enabled;
+
+        // Görsel ipucu
+        Color overlay = enabled
+            ? Color.FromArgb(8, 8, 18)
+            : Color.FromArgb(20, 8, 8);
+        _treeView.BackColor   = overlay;
+        _nodeText.BackColor   = overlay;
+        _choiceList.BackColor = overlay;
+        _choiceText.BackColor = overlay;
+    }
+
+    // =================================================================
+    //  TreeView
     // =================================================================
     private void RefreshTree()
     {
@@ -390,29 +441,25 @@ internal sealed class DevToolWindow : Form
         });
         RefreshTree();
         RefreshNodeCombo();
-        _statusLbl.Text = $"+ Node eklendi: {newId}";
+        SetStatus($"+ Node eklendi: {newId}");
     }
 
     private void OnDeleteNode(object? sender, EventArgs e)
     {
         if (_currentTree == null || _selectedNode == null) return;
         if (_selectedNode.Id == _currentTree.StartId)
-        {
-            _statusLbl.Text = "Başlangıç node'u silinemez.";
-            return;
-        }
+        { SetStatus("Başlangıç node'u silinemez."); return; }
         _currentTree.Nodes.Remove(_selectedNode);
         _selectedNode = null;
         RefreshTree();
         RefreshNodeCombo();
-        _statusLbl.Text = "Node silindi.";
+        SetStatus("Node silindi.");
     }
 
     private void OnAddChoice(object? sender, EventArgs e)
     {
         if (_selectedNode == null) return;
-        _selectedNode.Choices.Add(new DialogueChoice
-            { Text = "Yeni seçenek", NextId = null });
+        _selectedNode.Choices.Add(new DialogueChoice { Text = "Yeni seçenek", NextId = null });
         RefreshChoiceList();
         RefreshTree();
     }
@@ -432,37 +479,103 @@ internal sealed class DevToolWindow : Form
         var npc = _npcs.All[_npcList.SelectedIndex];
         _currentTree.Save(npc.TreeFile);
         RefreshTree();
-        _statusLbl.Text = $"✓  Kaydedildi → {npc.TreeFile}";
+        SetStatus($"✓  Kaydedildi → {npc.TreeFile}");
     }
+
+    // =================================================================
+    //  NPC sol panel işlemleri
+    // =================================================================
+    private void OnRenameNpc(object? sender, EventArgs e)
+    {
+        int idx = _npcList.SelectedIndex;
+        if (idx < 0 || string.IsNullOrWhiteSpace(_renameBox.Text)) return;
+        var npc = _npcs.All[idx];
+        _npcs.RenameNpc(npc, _renameBox.Text.Trim());
+        PopulateNpcList();
+        _npcList.SelectedIndex = idx;
+        SetStatus($"✓ Yeniden adlandırıldı: {npc.Name}");
+    }
+
+    private void OnAddCharacter(object? sender, EventArgs e)
+    {
+        string name = _newNpcName.Text.Trim();
+        if (string.IsNullOrWhiteSpace(name)) { SetStatus("Lütfen bir isim girin."); return; }
+        int seed = new Random().Next();
+        var npc  = _npcs.AddNpc(name, seed, conscious: true);
+        _newNpcName.Text = "";
+        PopulateNpcList();
+        _npcList.SelectedIndex = _npcList.Items.Count - 1;
+        SetStatus($"+ {npc.Name} eklendi → ({npc.MapX:F1}, {npc.MapY:F1})");
+    }
+
+    private void OnDeleteCharacter(object? sender, EventArgs e)
+    {
+        int idx = _npcList.SelectedIndex;
+        if (idx < 0) return;
+        var npc = _npcs.All[idx];
+        var confirm = MessageBox.Show(
+            $"\"{npc.Name}\" karakterini silmek istediğinizden emin misiniz?\nBu işlem geri alınamaz.",
+            "Karakter Sil",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button2);
+        if (confirm != DialogResult.Yes) return;
+        _npcs.DeleteNpc(npc);
+        _currentTree  = null;
+        _selectedNode = null;
+        _treeView.Nodes.Clear();
+        PopulateNpcList();
+        SetStatus($"✓ {npc.Name} silindi.");
+    }
+
+    private void SetStatus(string msg) => _statusLbl.Text = msg;
 
     // =================================================================
     //  Yardımcılar
     // =================================================================
-    private void AddLabel(string text, int l, int t, int w)
-    {
+    private void AddLabel(string text, int l, int t, int w) =>
         Controls.Add(new Label
         {
             Text = text, Left = l, Top = t, Width = w, Height = 18,
             ForeColor = Color.Cyan, BackColor = Color.Transparent,
         });
-    }
+
+    private static void AddLabelTo(Panel p, string text, int l, int t, int w) =>
+        p.Controls.Add(new Label
+        {
+            Text = text, Left = l, Top = t, Width = w, Height = 18,
+            ForeColor = Color.Cyan, BackColor = Color.Transparent,
+        });
 
     private void AddButton(string text, int l, int t, int w,
-        EventHandler onClick,
-        Color? bg = null, Color? fg = null,
+        EventHandler onClick, Color? bg = null, Color? fg = null,
         float fontSize = 9f, bool bold = false)
     {
         var btn = new Button
         {
-            Text      = text,
-            Left      = l, Top = t, Width = w, Height = 28,
+            Text      = text, Left = l, Top = t, Width = w, Height = 28,
             BackColor = bg ?? Color.FromArgb(0, 50, 40),
             ForeColor = fg ?? Color.Cyan,
             FlatStyle = FlatStyle.Flat,
-            Font      = new Font("Consolas", fontSize,
-                            bold ? FontStyle.Bold : FontStyle.Regular),
+            Font      = new Font("Consolas", fontSize, bold ? FontStyle.Bold : FontStyle.Regular),
         };
         btn.Click += onClick;
         Controls.Add(btn);
+    }
+
+    private static void AddButtonTo(Panel p, string text, int l, int t, int w,
+        EventHandler onClick, Color? bg = null, Color? fg = null,
+        float fontSize = 9f, bool bold = false)
+    {
+        var btn = new Button
+        {
+            Text      = text, Left = l, Top = t, Width = w, Height = 28,
+            BackColor = bg ?? Color.FromArgb(0, 50, 40),
+            ForeColor = fg ?? Color.Cyan,
+            FlatStyle = FlatStyle.Flat,
+            Font      = new Font("Consolas", fontSize, bold ? FontStyle.Bold : FontStyle.Regular),
+        };
+        btn.Click += onClick;
+        p.Controls.Add(btn);
     }
 }

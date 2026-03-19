@@ -1,0 +1,88 @@
+{
+  "NpcId": "npc_02",
+  "NpcName": "A",
+  "StartId": "start",
+  "Nodes": [
+    {
+      "Id": "start",
+      "NpcText": "",
+      "Choices": [
+        {
+          "Text": "Nesin sen?",
+          "NextId": "node_2"
+        }
+      ]
+    },
+    {
+      "Id": "node_2",
+      "NpcText": "sen",
+      "Choices": [
+        {
+          "Text": "Buras\u0131 neresi.",
+          "NextId": "node_4"
+        },
+        {
+          "Text": "Konu\u015Fabiliyorsun.",
+          "NextId": "node_3"
+        }
+      ]
+    },
+    {
+      "Id": "node_3",
+      "NpcText": "Konu\u015Fabiliyorsun.",
+      "Choices": [
+        {
+          "Text": "Beni neden tekrar ediyorsun.",
+          "NextId": "node_5"
+        },
+        {
+          "Text": "Evet ben de konu\u015Fabiliyorum.",
+          "NextId": "node_6"
+        }
+      ]
+    },
+    {
+      "Id": "node_4",
+      "NpcText": "Buras\u0131",
+      "Choices": [
+        {
+          "Text": "Evet, neredeyiz",
+          "NextId": "node_7"
+        },
+        {
+          "Text": "Ad\u0131n A m\u0131?",
+          "NextId": "node_8"
+        },
+        {
+          "Text": "Benim kelimelerim d\u0131\u015F\u0131nda s\u00F6yleyebilecek ba\u015Fka bir \u015Feyin yok mu?",
+          "NextId": "node_9"
+        }
+      ]
+    },
+    {
+      "Id": "node_5",
+      "NpcText": "Beni",
+      "Choices": []
+    },
+    {
+      "Id": "node_6",
+      "NpcText": "de",
+      "Choices": []
+    },
+    {
+      "Id": "node_7",
+      "NpcText": "Evet,",
+      "Choices": []
+    },
+    {
+      "Id": "node_8",
+      "NpcText": "A",
+      "Choices": []
+    },
+    {
+      "Id": "node_9",
+      "NpcText": "....",
+      "Choices": []
+    }
+  ]
+}

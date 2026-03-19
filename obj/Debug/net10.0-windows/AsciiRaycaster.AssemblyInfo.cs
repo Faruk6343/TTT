@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("AsciiRaycaster")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+4648873ef4847539ff914858709a89b27df1359b")]
 [assembly: System.Reflection.AssemblyProductAttribute("AsciiRaycaster")]
 [assembly: System.Reflection.AssemblyTitleAttribute("AsciiRaycaster")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

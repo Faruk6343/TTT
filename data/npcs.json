@@ -6,6 +6,17 @@
     "MapY": 2.5,
     "TriggerDist": 1.6,
     "TreeFile": "data/ghost_01.json",
-    "SilhouetteSeed": 42
+    "SilhouetteSeed": 42,
+    "IsConscious": false
+  },
+  {
+    "Id": "npc_02",
+    "Name": "TanDo\u011Fan",
+    "MapX": 7.030473777340014,
+    "MapY": 13.401830945118252,
+    "TriggerDist": 1.6,
+    "TreeFile": "data/npc_02.json",
+    "SilhouetteSeed": 1346128752,
+    "IsConscious": true
   }
 ]

@@ -1,0 +1,20 @@
+[
+  {
+    "Id": "ghost_01",
+    "Name": "Hayalet",
+    "MapX": 5.5,
+    "MapY": 2.5,
+    "TriggerDist": 1.6,
+    "TreeFile": "data/ghost_01.json",
+    "SilhouetteSeed": 42
+  },
+  {
+    "Id": "npc_02",
+    "Name": "A",
+    "MapX": 4.433313945742936,
+    "MapY": 10.784489106053714,
+    "TriggerDist": 1.6,
+    "TreeFile": "data/npc_02.json",
+    "SilhouetteSeed": 1208408817
+  }
+]

@@ -13,11 +13,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\Faruk\\Desktop\\AsciiRaycaster\\AsciiRaycaster.csproj",
+      "projectUniqueName": "C:\\Users\\Faruk\\Desktop\\TTT_v1.0\\AsciiRaycaster.csproj",
       "projectName": "AsciiRaycaster",
-      "projectPath": "C:\\Users\\Faruk\\Desktop\\AsciiRaycaster\\AsciiRaycaster.csproj",
+      "projectPath": "C:\\Users\\Faruk\\Desktop\\TTT_v1.0\\AsciiRaycaster.csproj",
       "packagesPath": "C:\\Users\\Faruk\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\Faruk\\Desktop\\AsciiRaycaster\\obj\\",
+      "outputPath": "C:\\Users\\Faruk\\Desktop\\TTT_v1.0\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\Faruk\\AppData\\Roaming\\NuGet\\NuGet.Config"
